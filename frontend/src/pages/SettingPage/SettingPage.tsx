@@ -99,13 +99,13 @@ export default function SettingPage() {
             <button
               className="map-select-button"
               data-help-target="map-select"
-              onClick={() =>
-                navigate("/sensor-map", {
-                  state: {
-                    selectedSensor: doSensor,
-                  },
-                })
-              }
+              // onClick={() =>
+              //   navigate("/sensor-map", {
+              //     state: {
+              //       selectedSensor: doSensor,
+              //     },
+              //   })
+              // }
             >
               地図選択
             </button>
