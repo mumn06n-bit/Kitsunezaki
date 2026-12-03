@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, /* useNavigate */ } from "react-router-dom";
 import PageLayout from "@/components/PageLayout";
 import type { HelpStep } from "@/components/HelpOverlay";
 import "./SettingPage.css";
@@ -29,7 +29,7 @@ const helpSteps: HelpStep[] = [
 ];
 
 export default function SettingPage() {
-  const navigate = useNavigate();
+  //const navigate = useNavigate();
   const location = useLocation();
 
   /*現在選択されている値を保存*/
