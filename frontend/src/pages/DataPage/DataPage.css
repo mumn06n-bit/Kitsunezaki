@@ -1,4 +1,3 @@
-
 .data-page-area {
     padding-bottom: 60px;
 }
@@ -62,6 +61,17 @@
 .reload-button {
     position: absolute;
     right: 25px;
+    bottom: 20px;
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--inactive);
+    cursor: pointer;
+}
+
+.download-button {
+    position: absolute;
+    left: 25px;
     bottom: 20px;
     background: none;
     border: none;
