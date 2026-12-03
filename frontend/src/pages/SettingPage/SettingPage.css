@@ -96,7 +96,7 @@
   height: 36px;
 
   /* background-color: var(--primary); */
-  background-color: var(--dark-gray);
+  background-color: var(#8e9fad);
   color: var(--text-white);
 
   border: none;
