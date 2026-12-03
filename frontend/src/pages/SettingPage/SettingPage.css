@@ -95,8 +95,9 @@
   width: 140px;
   height: 36px;
 
-  /* background-color: var(--primary); */
-  background-color: var(--#353535);
+  background-color: var(--primary);
+  /* 以下はテスト用　地図機能無効化の色 */
+  /* background-color: #bcc6cd; */
   color: var(--text-white);
 
   border: none;
