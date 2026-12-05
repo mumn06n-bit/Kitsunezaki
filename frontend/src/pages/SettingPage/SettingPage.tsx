@@ -99,7 +99,6 @@ export default function SettingPage() {
             <button
               className="map-select-button"
               data-help-target="map-select"
-<<<<<<< HEAD
               onClick={() =>
                 navigate("/sensor-map", {
                   state: {
@@ -107,17 +106,6 @@ export default function SettingPage() {
                   },
                 })
               }
-=======
-              // 地図無効化の場合はここからコメントアウト
-              // onClick={() =>
-              //   navigate("/sensor-map", {
-              //     state: {
-              //       selectedSensor: doSensor,
-              //     },
-              //   })
-              // }
-              // 地図無効化の場合はここまでコメントアウト
->>>>>>> cadf2354470a6be7946de774691cc1cacd7b311b
             >
               地図選択
             </button>
