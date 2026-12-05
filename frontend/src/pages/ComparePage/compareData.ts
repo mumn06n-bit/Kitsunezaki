@@ -45,9 +45,9 @@ export const SENSOR_NAMES: Record<SensorKey, string> = {
   air: "気温",
   water: "水温",
   salt: "塩分濃度",
-  oxygen1: "溶存酸素(DO01)",
-  oxygen2: "溶存酸素(DO02)",
-  oxygen3: "溶存酸素(DO03)",
+  oxygen1: "溶存酸素（DO01）",
+  oxygen2: "溶存酸素（DO02）",
+  oxygen3: "溶存酸素（DO03）",
 };
 
 // 旧形式の保存データを新形式に変換する
