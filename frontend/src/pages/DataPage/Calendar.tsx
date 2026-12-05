@@ -1,7 +1,7 @@
+
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import Calendar from "react-calendar";
-// react-calendar の基本スタイルと、カスタムスタイルのインポート
 import "react-calendar/dist/Calendar.css";
 import "./Calendar.css";
 import PageLayout from "@/components/PageLayout";
@@ -29,19 +29,30 @@ const helpSteps: HelpStep[] = [
   },
 ];
 
-export default function CalendarPage() {
+// 日付を比較するための文字列に変換
+const formatDateForStorage = (date: Date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
 
+  return `${year}-${month}-${day}`;
+};
+
+export default function CalendarPage() {
   // ページ遷移用
   const navigate = useNavigate();
-  //locationを定義
+
+  // locationを定義
   const location = useLocation();
   const time = location.state?.time;
-  // データ画面から送られてきたselectedDateを呼び出し初期値にする（データ画面と同じやり方）
-  const [selectedDate, setSelectedDate] = useState(
+
+  // データ画面から送られてきた日付を初期値にする
+  const [selectedDate, setSelectedDate] = useState<Date>(
     location.state?.selectedDate
       ? new Date(location.state.selectedDate)
       : new Date()
   );
+
   // カレンダー上部の矢印部分をヘルプ対象にする
   useEffect(() => {
     const navigation = document.querySelector(
@@ -63,41 +74,61 @@ export default function CalendarPage() {
   // カレンダーで選択した日付を更新
   const handleDateChange = (date: any) => {
     setSelectedDate(date);
-    // ここで選択された日付に対応するデータを読み込む処理を呼び出せます
     console.log("選択された日付:", date.toLocaleDateString());
   };
 
-  return (
-    <PageLayout title="日付選択" showBackButton={true} helpSteps={helpSteps}>
+  // OKボタンを押したときの処理
+  const handleConfirm = () => {
+    const originalDate = location.state?.selectedDate
+      ? new Date(location.state.selectedDate)
+      : null;
 
+    // 変更前と変更後の日付を比較
+    const dateChanged =
+      !originalDate ||
+      formatDateForStorage(selectedDate) !==
+      formatDateForStorage(originalDate);
+
+    // 日付が変更されていた場合のみ保存時刻を更新
+    if (dateChanged) {
+      localStorage.setItem("dataSavedAt", String(Date.now()));
+    }
+
+    navigate("/data", {
+      state: {
+        selectedDate,
+        time,
+      },
+    });
+  };
+
+  return (
+    <PageLayout
+      title="日付選択"
+      showBackButton={true}
+      helpSteps={helpSteps}
+    >
       {/* カレンダー表示エリア */}
       <section className="calendar-area">
-
         <div data-help-target="calendar">
           <Calendar
             onChange={handleDateChange}
             value={selectedDate}
             locale="ja-JP"
-            formatDay={(_, date) => date.getDate().toString()} //日消去
-            maxDate={new Date()}   // 今日より未来は選択不可
+            formatDay={(_, date) => date.getDate().toString()}
+            maxDate={new Date()}
           />
         </div>
 
         <div data-help-target="calendar-ok">
-          <button className="ok-button" onClick={() =>
-            navigate("/data", {
-              state: {
-                selectedDate,
-                time,
-              },
-            })
-          }
+          <button
+            className="ok-button"
+            onClick={handleConfirm}
           >
             OK
           </button>
         </div>
       </section>
-
     </PageLayout>
   );
 }

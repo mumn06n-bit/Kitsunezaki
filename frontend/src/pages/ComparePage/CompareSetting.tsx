@@ -3,7 +3,12 @@ import { useNavigate } from "react-router-dom";
 import "./CompareSetting.css";
 import PageLayout from "@/components/PageLayout";
 import { fetchSensorData } from "@/services/sensorData";
-import type { CompareSettings, SensorKey } from "./compareData";
+import {
+  normalizeCompareSettings,
+  SENSOR_NAMES,
+  type CompareSettings,
+  type SensorKey,
+} from "./compareData";
 import type { HelpStep } from "@/components/HelpOverlay";
 
 // 比較設定ページのヘルプ内容
@@ -76,7 +81,7 @@ export default function CompareSettingPage() {
     if (!saved) return;
 
     try {
-      const settings: CompareSettings = JSON.parse(saved);
+      const settings = normalizeCompareSettings(JSON.parse(saved));
 
       setCorrelationMode(settings.correlationMode);
       setSensorType(settings.sensorType);
@@ -147,7 +152,6 @@ export default function CompareSettingPage() {
       year: currentYear,
       month: graphPeriod === "year" ? 1 : currentMonth,
       day: currentDay,
-       oxygenSensor: "oxygen1" as const,
     };
 
     setPeriods((prev) => [...prev, newPeriod]);
@@ -196,33 +200,20 @@ export default function CompareSettingPage() {
   // 重複期間の判定
   const hasDuplicatePeriods = () => {
     const keys = periods.map((period) => {
-      let dateKey = "";
-
       switch (graphPeriod) {
         case "year":
-          dateKey = `${period.year}`;
-          break;
+          return `${period.year}`;
 
         case "month":
-          dateKey = `${period.year}-${period.month}`;
-          break;
+          return `${period.year}-${period.month}`;
 
         case "day":
-          dateKey = `${period.year}-${period.month}-${period.day}`;
-          break;
+          return `${period.year}-${period.month}-${period.day}`;
       }
+    });
 
-    // 溶存酸素を使用する場合は日付とDO番号で判定
-    if (usesOxygen) {
-      const oxygenSensor = period.oxygenSensor ?? "oxygen1";
-      return `${dateKey}-${oxygenSensor}`;
-    }
-
-    return dateKey;
-  });
-
-  return new Set(keys).size !== keys.length;
-};
+    return new Set(keys).size !== keys.length;
+  };
 
   // 相関モードでの種類選択
   const toggleCorrelationSensor = (sensor: SensorKey) => {
@@ -239,12 +230,7 @@ export default function CompareSettingPage() {
 
     setCorrelationSensors((prev) => [...prev, sensor]);
   };
-  // DOセンサー選択欄を表示するか判定
-const usesOxygen = correlationMode
-  ? correlationSensors.includes("oxygen")
-  : sensorType === "oxygen";
-
-  
+ 
   // 設定保存
   const saveSettings = () => {
     // 相関モードでの種類不足のエラーメッセージ
@@ -314,57 +300,30 @@ const usesOxygen = correlationMode
             <p className="section-title">種類</p>
 
             <div className="radio-grid">
-              <label>
-                <input
-                  type="radio"
-                  name="sensor"
-                  value="air"
-                  checked={sensorType === "air"}
-                  onChange={(e) =>
-                    setSensorType(e.target.value as SensorKey)
-                  }
-                />
-                気温
-              </label>
-
-              <label>
-                <input
-                  type="radio"
-                  name="sensor"
-                  value="water"
-                  checked={sensorType === "water"}
-                  onChange={(e) =>
-                    setSensorType(e.target.value as SensorKey)
-                  }
-                />
-                水温
-              </label>
-
-              <label>
-                <input
-                  type="radio"
-                  name="sensor"
-                  value="salt"
-                  checked={sensorType === "salt"}
-                  onChange={(e) =>
-                    setSensorType(e.target.value as SensorKey)
-                  }
-                />
-                塩分濃度
-              </label>
-
-              <label>
-                <input
-                  type="radio"
-                  name="sensor"
-                  value="oxygen"
-                  checked={sensorType === "oxygen"}
-                  onChange={(e) =>
-                    setSensorType(e.target.value as SensorKey)
-                  }
-                />
-                溶存酸素
-              </label>
+              {(
+                [
+                  { value: "air", label: SENSOR_NAMES.air },
+                  { value: "oxygen1", label: SENSOR_NAMES.oxygen1 },
+                  { value: "water", label: SENSOR_NAMES.water },
+                  { value: "oxygen2", label: SENSOR_NAMES.oxygen2 },
+                  { value: "salt", label: SENSOR_NAMES.salt },
+                  { value: "oxygen3", label: SENSOR_NAMES.oxygen3 },
+                ] satisfies {
+                  value: SensorKey;
+                  label: string;
+                }[]
+              ).map((sensor) => (
+                <label key={sensor.value}>
+                  <input
+                    type="radio"
+                    name="sensor"
+                    value={sensor.value}
+                    checked={sensorType === sensor.value}
+                    onChange={() => setSensorType(sensor.value)}
+                  />
+                  {sensor.label}
+                </label>
+              ))}
             </div>
           </div>
         )}
@@ -377,10 +336,12 @@ const usesOxygen = correlationMode
             <div className="radio-grid">
               {(
                 [
-                  { value: "air", label: "気温" },
-                  { value: "water", label: "水温" },
-                  { value: "salt", label: "塩分濃度" },
-                  { value: "oxygen", label: "溶存酸素" },
+                  { value: "air", label: SENSOR_NAMES.air },
+                  { value: "oxygen1", label: SENSOR_NAMES.oxygen1 },
+                  { value: "water", label: SENSOR_NAMES.water },
+                  { value: "oxygen2", label: SENSOR_NAMES.oxygen2 },
+                  { value: "salt", label: SENSOR_NAMES.salt },
+                  { value: "oxygen3", label: SENSOR_NAMES.oxygen3 },
                 ] satisfies {
                   value: SensorKey;
                   label: string;
@@ -389,12 +350,8 @@ const usesOxygen = correlationMode
                 <label key={sensor.value}>
                   <input
                     type="checkbox"
-                    checked={correlationSensors.includes(
-                      sensor.value
-                    )}
-                    onChange={() =>
-                      toggleCorrelationSensor(sensor.value)
-                    }
+                    checked={correlationSensors.includes(sensor.value)}
+                    onChange={() => toggleCorrelationSensor(sensor.value)}
                     disabled={
                       correlationSensors.length >= 2 &&
                       !correlationSensors.includes(sensor.value)
@@ -563,8 +520,8 @@ const usesOxygen = correlationMode
 
                 <span>日</span>
 
-                {/* 溶存酸素センサー */}
-                {usesOxygen && (
+                {/* 溶存酸素センサ */}
+                {/* {usesOxygen && (
                     <div className="oxygen-select">
                       <select
                         value={
@@ -590,7 +547,7 @@ const usesOxygen = correlationMode
                         <option value="oxygen3">DO3</option>
                       </select>
                     </div>
-                  )}
+                  )} */}
               </div>
 
               {/* 削除ボタン */}
