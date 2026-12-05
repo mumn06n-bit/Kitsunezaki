@@ -1,9 +1,11 @@
+
 import { useEffect, useState, useMemo } from "react";
 import ReactECharts from "echarts-for-react";
 import type { EChartsOption } from "echarts";
 import {
     getSensorUnit,
     type CompareSettings,
+    type SensorKey,
 } from "@/pages/ComparePage/compareData";
 import "./CompareChart.css";
 import { fetchSensorData } from "@/services/sensorData";
@@ -20,6 +22,12 @@ type SensorData = {
 
 // センサーの数値項目を表す型
 type SensorField = Exclude<keyof SensorData, "datetime">;
+
+// 溶存酸素のセンサーか判定する
+const isOxygenSensor = (sensor: SensorKey) =>
+    sensor === "oxygen1" ||
+    sensor === "oxygen2" ||
+    sensor === "oxygen3";
 
 // 溶存酸素の有効範囲を判定する
 const isValidOxygen = (value: number | null): value is number =>
@@ -111,9 +119,7 @@ export default function CompareChart({
     const [hasError, setHasError] = useState(false);
 
     // センサーごとのデータフィールドを取得
-    const getSensorField = (
-        period: CompareSettings["periods"][number]
-    ): SensorField => {
+    const getSensorField = (): SensorField => {
         switch (sensorType) {
             case "air":
                 return "outsideTemp";
@@ -121,12 +127,15 @@ export default function CompareChart({
                 return "waterTemp";
             case "salt":
                 return "salinity";
-            case "oxygen":
-                return period.oxygenSensor ?? "oxygen1";
+            case "oxygen1":
+                return "oxygen1";
+            case "oxygen2":
+                return "oxygen2";
+            case "oxygen3":
+                return "oxygen3";
         }
     };
 
-    // 選択した期間のデータを取得
     // 選択した期間のデータを取得
     useEffect(() => {
         let cancelled = false;
@@ -220,7 +229,7 @@ export default function CompareChart({
         if (graphPeriod === "month") {
             return periods.map((period) => {
                 const periodData = sensorData[period.id] ?? [];
-                const sensorField = getSensorField(period);
+                const sensorField = getSensorField();
 
                 return {
                     ...createLineSettings(period, 8),
@@ -243,7 +252,7 @@ export default function CompareChart({
         if (graphPeriod === "year") {
             return periods.map((period) => {
                 const periodData = sensorData[period.id] ?? [];
-                const sensorField = getSensorField(period);
+                const sensorField = getSensorField();
 
                 return {
                     ...createLineSettings(period, 8),
@@ -265,7 +274,7 @@ export default function CompareChart({
         // 日単位の比較：30分ごとのデータ
         return periods.map((period) => {
             const periodData = sensorData[period.id] ?? [];
-            const sensorField = getSensorField(period);
+            const sensorField = getSensorField();
 
             return {
                 ...createLineSettings(period, 5),
@@ -334,7 +343,7 @@ export default function CompareChart({
 
     // 全期間の溶存酸素データを取得
     const oxygenValues =
-        sensorType === "oxygen"
+        isOxygenSensor(sensorType)
             ? (series as Array<{ data: (number | null)[] }>).flatMap(
                 (item) =>
                     item.data.filter(isValidOxygen)
@@ -378,14 +387,14 @@ export default function CompareChart({
             min:
                 sensorType === "salt"
                     ? 25
-                    : sensorType === "oxygen"
+                    : isOxygenSensor(sensorType)
                         ? oxygenMin
                         : undefined,
 
             max:
                 sensorType === "salt"
                     ? 35
-                    : sensorType === "oxygen"
+                    : isOxygenSensor(sensorType)
                         ? oxygenMax
                         : undefined,
 
@@ -395,13 +404,13 @@ export default function CompareChart({
                     : undefined,
 
             splitNumber:
-                sensorType === "oxygen"
+                isOxygenSensor(sensorType)
                     ? 6
                     : undefined,
 
             axisLabel: {
                 formatter: (value: string | number) =>
-                    sensorType === "oxygen"
+                    isOxygenSensor(sensorType)
                         ? Number(value).toFixed(1)
                         : String(value),
             },

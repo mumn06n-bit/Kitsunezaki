@@ -33,7 +33,7 @@ export default function SettingPage() {
   const location = useLocation();
 
   /*現在選択されている値を保存*/
-  const [doSensor, setDoSensor] = useState("DO01");
+  const [doSensor, setDoSensor] = useState("DO02");
   const [temperature, setTemperature] = useState("20.0");
   const [salinity, setSalinity] = useState("30");
   const [oxygen, setOxygen] = useState("6");
@@ -99,6 +99,7 @@ export default function SettingPage() {
             <button
               className="map-select-button"
               data-help-target="map-select"
+              // 地図無効化の場合はここからコメントアウト
               // onClick={() =>
               //   navigate("/sensor-map", {
               //     state: {
@@ -106,6 +107,7 @@ export default function SettingPage() {
               //     },
               //   })
               // }
+              // 地図無効化の場合はここまでコメントアウト
             >
               地図選択
             </button>
