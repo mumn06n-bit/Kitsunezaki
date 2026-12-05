@@ -53,8 +53,7 @@ const times = Array.from({ length: 48 }, (_, i) => {
 const DAY_MS = 24 * 60 * 60 * 1000;
 // 30分以上前に保存された時刻選択は捨てる
 // 30分以内であれば保存した時刻を適用する（これを過ぎたら現在時刻から始める）
-// テスト用に10秒にします
-const RESTORE_LIMIT_MS = 10 * 1000;
+const RESTORE_LIMIT_MS = 30 * 60 * 1000;
 
 const isSavedFresh = () => {
   const savedAt = Number(localStorage.getItem("dataSavedAt"));
@@ -162,9 +161,12 @@ export default function DataPage() {
 
   const [doSensor, setDoSensor] = useState("DO01");
 
+  // 保存された日時が30分以内か確認
+  const shouldRestoreSavedSelection = isSavedFresh();
+
   // 選択日付：画面遷移時の値 → 保存値 → 今日の日付
   const [selectedDate, setSelectedDate] = useState<Date>(() => {
-    if (location.state?.selectedDate) {
+    if (shouldRestoreSavedSelection && location.state?.selectedDate) {
       const stateDate = new Date(location.state.selectedDate);
 
       if (!Number.isNaN(stateDate.getTime())) {
@@ -172,20 +174,27 @@ export default function DataPage() {
       }
     }
 
-    const savedDate = isSavedFresh() ? parseStoredDate(localStorage.getItem("dataSelectedDate")) : null;
+    const savedDate = shouldRestoreSavedSelection
+      ? parseStoredDate(localStorage.getItem("dataSelectedDate"))
+      : null;
+
     return savedDate ?? new Date();
   });
 
   // 選択時刻：画面遷移時の値 → 保存値 → 現在時刻
   const [time, setTime] = useState<string>(() => {
-    const stateTime = location.state?.time;
+    if (shouldRestoreSavedSelection) {
+      const stateTime = location.state?.time;
 
-    if (stateTime && times.includes(stateTime)) {
-      return stateTime;
-    }
-    const savedTime = localStorage.getItem("dataTime");
-    if (savedTime && times.includes(savedTime)) {
-      return savedTime;
+      if (stateTime && times.includes(stateTime)) {
+        return stateTime;
+      }
+
+      const savedTime = localStorage.getItem("dataTime");
+
+      if (savedTime && times.includes(savedTime)) {
+        return savedTime;
+      }
     }
 
     return getLatestTime();
@@ -197,13 +206,11 @@ export default function DataPage() {
       "dataSelectedDate",
       formatDateForStorage(selectedDate)
     );
-    localStorage.setItem("dataSavedAt", String(Date.now()));
   }, [selectedDate]);
 
   // 選択時刻を保存
   useEffect(() => {
     localStorage.setItem("dataTime", time);
-    localStorage.setItem("dataSavedAt", String(Date.now()));
   }, [time]);
 
   // DOセンサーの設定を読み込む
@@ -442,6 +449,8 @@ export default function DataPage() {
               setSelectedDate(now);
               setTime(latestTime);
 
+              localStorage.setItem("dataSavedAt", String(Date.now()));
+
               navigate("/data", {
                 replace: true,
                 state: {
@@ -472,7 +481,10 @@ export default function DataPage() {
             <select
               className="time-select"
               value={time}
-              onChange={(e) => setTime(e.target.value)}
+              onChange={(e) => {
+                setTime(e.target.value);
+                localStorage.setItem("dataSavedAt", String(Date.now()));
+              }}
             >
               {times.map((t) => (
                 <option key={t} value={t}>
