@@ -1,7 +1,8 @@
+
 import { useEffect, useState } from "react";
 import ReactECharts from "echarts-for-react";
 import "./CompareScatter.css";
-import { getSensorUnit } from "./compareData";
+import { getSensorUnit, SENSOR_NAMES } from "./compareData";
 import type { CompareSettings, SensorKey } from "./compareData";
 import { fetchSensorData } from "@/services/sensorData";
 
@@ -25,6 +26,12 @@ type SensorField = Exclude<keyof SensorData, "datetime">;
 // 溶存酸素の有効範囲を判定する
 const isValidOxygen = (value: number | null): value is number =>
     value !== null && value >= 0 && value <= 15;
+
+// 溶存酸素センサーか判定する
+const isOxygenSensor = (sensor: SensorKey) =>
+    sensor === "oxygen1" ||
+    sensor === "oxygen2" ||
+    sensor === "oxygen3";
 
 type ScatterPoint = [number, number];
 
@@ -64,7 +71,9 @@ export default function CompareScatter({
         "air",
         "water",
         "salt",
-        "oxygen",
+        "oxygen1",
+        "oxygen2",
+        "oxygen3",
     ];
 
     // APIからデータを取得
@@ -164,21 +173,12 @@ export default function CompareScatter({
 
     // センサー名を表示用に変換
     const getSensorNameByValue = (sensor: SensorKey) => {
-        const names: Record<SensorKey, string> = {
-            air: "気温",
-            water: "水温",
-            salt: "塩分濃度",
-            oxygen: "溶存酸素",
-        };
-
-        return names[sensor];
+        return SENSOR_NAMES[sensor];
     };
 
     // センサー名からAPIデータのフィールド名を取得
-    // DOセンサーは期間ごとの選択内容を使用
     const getSensorField = (
-        sensor: SensorKey,
-        period: CompareSettings["periods"][number]
+        sensor: SensorKey
     ): SensorField => {
         switch (sensor) {
             case "air":
@@ -190,56 +190,37 @@ export default function CompareScatter({
             case "salt":
                 return "salinity";
 
-            case "oxygen":
-                return period.oxygenSensor ?? "oxygen1";
-        }
-    };
+            case "oxygen1":
+                return "oxygen1";
 
-    // DOセンサーの表示名
-    const DO_NAMES: Record<
-        "oxygen1" | "oxygen2" | "oxygen3",
-        string
-    > = {
-        oxygen1: "DO1",
-        oxygen2: "DO2",
-        oxygen3: "DO3",
+            case "oxygen2":
+                return "oxygen2";
+
+            case "oxygen3":
+                return "oxygen3";
+        }
     };
 
     // 選択した期間の表示名
     const getPeriodText = (
         period: CompareSettings["periods"][number]
     ) => {
-        let dateText = "";
-
         switch (settings.graphPeriod) {
             case "year":
-                dateText = `${period.year}`;
-                break;
+                return `${period.year}`;
 
             case "month":
-                dateText = `${period.year}/${String(
+                return `${period.year}/${String(
                     period.month
                 ).padStart(2, "0")}`;
-                break;
 
             case "day":
-                dateText = `${period.year}/${String(
+                return `${period.year}/${String(
                     period.month
                 ).padStart(2, "0")}/${String(
                     period.day
                 ).padStart(2, "0")}`;
-                break;
         }
-
-        // 相関図で溶存酸素を使う場合はDO番号も表示
-        if (settings.correlationSensors.includes("oxygen")) {
-            const oxygenSensor =
-                period.oxygenSensor ?? "oxygen1";
-
-            return `${dateText}/${DO_NAMES[oxygenSensor]}`;
-        }
-
-        return dateText;
     };
 
     // 数値の平均を求める
@@ -359,15 +340,8 @@ export default function CompareScatter({
         axes: CorrelationAxes
     ): ScatterSeries[] => {
         return settings.periods.map((period) => {
-            const xField = getSensorField(
-                axes.x,
-                period
-            );
-
-            const yField = getSensorField(
-                axes.y,
-                period
-            );
+            const xField = getSensorField(axes.x);
+            const yField = getSensorField(axes.y);
 
             let periodData = sensorData[period.id] ?? [];
 
@@ -403,7 +377,7 @@ export default function CompareScatter({
 
                     // 溶存酸素がX軸なら有効範囲を確認
                     if (
-                        axes.x === "oxygen" &&
+                        isOxygenSensor(axes.x) &&
                         !isValidOxygen(x)
                     ) {
                         return null;
@@ -411,7 +385,7 @@ export default function CompareScatter({
 
                     // 溶存酸素がY軸なら有効範囲を確認
                     if (
-                        axes.y === "oxygen" &&
+                        isOxygenSensor(axes.y) &&
                         !isValidOxygen(y)
                     ) {
                         return null;
@@ -453,7 +427,7 @@ export default function CompareScatter({
         }
 
         // 溶存酸素は実際のデータに応じて調整
-        if (sensor === "oxygen") {
+        if (isOxygenSensor(sensor)) {
             const values = series.flatMap((item) =>
                 item.data.map((point) =>
                     axis === "x" ? point[0] : point[1]
@@ -481,7 +455,7 @@ export default function CompareScatter({
         sensor: SensorKey
     ) => {
         return (value: number) =>
-            sensor === "oxygen"
+            isOxygenSensor(sensor)
                 ? value.toFixed(1)
                 : String(value);
     };
