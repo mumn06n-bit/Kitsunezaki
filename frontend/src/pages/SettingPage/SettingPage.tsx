@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom"; //地図無効化の場合はuseNavigateをコメントアウト
+import { useLocation, /* useNavigate */ } from "react-router-dom";
 import PageLayout from "@/components/PageLayout";
 import type { HelpStep } from "@/components/HelpOverlay";
 import "./SettingPage.css";
@@ -29,7 +29,7 @@ const helpSteps: HelpStep[] = [
 ];
 
 export default function SettingPage() {
-  const navigate = useNavigate(); // 地図無効化の場合はここをコメントアウト
+  //const navigate = useNavigate();
   const location = useLocation();
 
   /*現在選択されている値を保存*/
@@ -100,13 +100,13 @@ export default function SettingPage() {
               className="map-select-button"
               data-help-target="map-select"
               // 地図無効化の場合はここからコメントアウト
-              onClick={() =>
-                navigate("/sensor-map", {
-                  state: {
-                    selectedSensor: doSensor,
-                  },
-                })
-              }
+              // onClick={() =>
+              //   navigate("/sensor-map", {
+              //     state: {
+              //       selectedSensor: doSensor,
+              //     },
+              //   })
+              // }
               // 地図無効化の場合はここまでコメントアウト
             >
               地図選択
