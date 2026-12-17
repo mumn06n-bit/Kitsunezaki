@@ -464,14 +464,13 @@ export default function DataPage() {
             <Icons.RefreshCw size={24} />
           </button>
 
-          {/* ダウンロードボタンはまだ無効にする */}
-          {/* <button
+          <button
             className="download-button"
             onClick={() => navigate("/download-selection")}
             data-help-target="download"
           >
             <Icons.ArrowDownToLine size={28} />
-          </button> */}
+          </button>
 
           <div className="date-text-group" data-help-target="datetime">
             <span className="date-text">
